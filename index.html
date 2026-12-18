@@ -107,7 +107,17 @@
 
     .wind-display:fullscreen .metrics {
       flex: 0 0 auto;
-      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      border: 0;
+    }
+
+    .wind-display:fullscreen .metrics > .metric:not(.fullscreen-cell) {
+      display: none;
+    }
+
+    .wind-display:fullscreen .fullscreen-cell {
+      padding: 0;
     }
 
     .visually-hidden {
@@ -155,7 +165,7 @@
       text-transform: uppercase;
     }
 
-    .api-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 9px; }
+    .api-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px auto; gap: 9px; }
     .field { min-width: 0; }
     .label { display: block; margin: 0 0 7px; color: var(--muted); font-size: 9px; }
     .text-input {
@@ -180,6 +190,20 @@
       cursor: pointer;
     }
     .action:disabled { opacity: .65; cursor: wait; }
+    .location-button {
+      align-self: end;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: #111617;
+      color: var(--lime);
+      cursor: pointer;
+    }
+    .location-button:hover { border-color: var(--lime); }
+    .location-button:disabled { opacity: .65; cursor: wait; }
+    .location-button svg { width: 18px; height: 18px; }
     .api-note, .status { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .status { min-height: 16px; letter-spacing: .02em; text-transform: none; }
     .status[data-state="error"] { color: #ff9a86; }
@@ -206,13 +230,14 @@
       .metric:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
       .metric { padding: 14px; }
       .fullscreen-cell { padding: 10px; }
+      .api-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .api-form .field:nth-child(2) { grid-column: 1 / -1; }
+      .location-button { grid-column: 1; }
+      .api-form .action { grid-column: 2; }
     }
     @media (max-width: 480px) {
       .page { padding-inline: 14px; }
       header { align-items: flex-start; }
-      .api-form { grid-template-columns: 1fr 1fr; }
-      .api-form .field:nth-child(2) { grid-column: 1 / -1; }
-      .api-form .action { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -280,9 +305,15 @@
             <label class="label" for="keyInput">API key</label>
             <input class="text-input" id="keyInput" name="key" type="password" placeholder="Your OpenWeather key" autocomplete="off" required>
           </div>
+          <button class="location-button" id="locationButton" type="button" aria-label="Use my current location" title="Use my current location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+              <circle cx="12" cy="10" r="2.5"></circle>
+            </svg>
+          </button>
           <button class="action" id="fetchButton" type="submit">Fetch wind ↗</button>
         </form>
-        <p class="api-note">OpenWeather current weather · metric.</p>
+        <p class="api-note">OpenWeather current weather · metric · updates every minute.</p>
         <p class="api-note">Client-side keys are visible if published.</p>
         <p class="status" id="weatherStatus" role="status" aria-live="polite">Demo wind. Enter a key for live data.</p>
       </div>
@@ -303,6 +334,7 @@
       const gustSlider = document.getElementById("gustSlider");
       const weatherForm = document.getElementById("weatherForm");
       const fetchButton = document.getElementById("fetchButton");
+      const locationButton = document.getElementById("locationButton");
       const weatherStatus = document.getElementById("weatherStatus");
       const cityInput = document.getElementById("cityInput");
       const keyInput = document.getElementById("keyInput");
@@ -318,6 +350,10 @@
       let pointer = { x: -1, y: -1 };
       let lastTime = 0;
       let elapsed = 0;
+      let refreshTimer = null;
+      let refreshInProgress = false;
+      let activeLocation = null;
+      let activeApiKey = "";
 
       function cardinalName(deg) {
         return cardinal[Math.round(deg / 45) % 8];
@@ -353,6 +389,91 @@
         document.getElementById("speedOutput").textContent = `${state.speed.toFixed(1)} m/s`;
         document.getElementById("directionOutput").textContent = `${state.deg}° · ${cardinalName(state.deg)}`;
         document.getElementById("gustOutput").textContent = `${state.gust.toFixed(1)} m/s`;
+      }
+
+      async function requestWeather(location, key) {
+        const weatherUrl = new URL("https://api.openweathermap.org/data/2.5/weather");
+        weatherUrl.search = new URLSearchParams({
+          lat: String(location.lat),
+          lon: String(location.lon),
+          units: "metric",
+          appid: key
+        }).toString();
+        const response = await fetch(weatherUrl);
+        if (!response.ok) {
+          throw new Error(response.status === 401
+            ? "API key not accepted yet. Check the key and activation status."
+            : `Weather request failed (${response.status}).`);
+        }
+        return response.json();
+      }
+
+      function applyWeather(weather) {
+        if (!weather.wind || !Number.isFinite(weather.wind.speed) || !Number.isFinite(weather.wind.deg)) {
+          throw new Error("The weather response didn’t include usable wind speed and direction.");
+        }
+        const hasGust = Number.isFinite(weather.wind.gust);
+        state.speed = Math.max(0, weather.wind.speed);
+        state.deg = ((Math.round(weather.wind.deg) % 360) + 360) % 360;
+        state.gust = Math.max(state.speed, hasGust ? weather.wind.gust : state.speed);
+        speedSlider.value = String(Math.min(20, state.speed));
+        directionSlider.value = String(state.deg);
+        gustSlider.value = String(Math.min(28, state.gust));
+        state.speed = Number(speedSlider.value);
+        state.gust = Math.max(state.speed, Number(gustSlider.value));
+        updateReadout();
+        return hasGust;
+      }
+
+      function showLiveStatus(hasGust, refreshed) {
+        const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        const cityName = activeLocation.name;
+        weatherStatus.dataset.state = "success";
+        weatherStatus.textContent = hasGust
+          ? `Live · ${cityName} · ${refreshed ? "updated" : "connected"} ${time}.`
+          : `Live · ${cityName} · no gust reported · ${time}.`;
+      }
+
+      function geolocationErrorMessage(error) {
+        if (error.code === 1) return "Location permission denied. Allow access in your browser to continue.";
+        if (error.code === 2) return "Your location is unavailable right now.";
+        if (error.code === 3) return "Location request timed out. Try again.";
+        return "Could not get your location.";
+      }
+
+      function getCurrentPosition() {
+        return new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: false,
+            timeout: 15_000,
+            maximumAge: 60_000
+          });
+        });
+      }
+
+      function scheduleWeatherRefresh() {
+        if (!activeLocation || !activeApiKey) return;
+        window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(async () => {
+          if (refreshInProgress) {
+            scheduleWeatherRefresh();
+            return;
+          }
+          refreshInProgress = true;
+          fetchButton.disabled = true;
+          try {
+            const weather = await requestWeather(activeLocation, activeApiKey);
+            const hasGust = applyWeather(weather);
+            showLiveStatus(hasGust, true);
+          } catch (error) {
+            weatherStatus.dataset.state = "error";
+            weatherStatus.textContent = `Auto-refresh failed: ${error instanceof Error ? error.message : "Could not load weather."}`;
+          } finally {
+            refreshInProgress = false;
+            fetchButton.disabled = false;
+            scheduleWeatherRefresh();
+          }
+        }, 60_000);
       }
 
       function resize() {
@@ -511,8 +632,62 @@
       canvas.addEventListener("pointerleave", () => { pointer = { x: -1, y: -1 }; });
       window.addEventListener("resize", resize);
 
+      locationButton.addEventListener("click", async () => {
+        const key = keyInput.value.trim();
+        if (!key) {
+          weatherStatus.dataset.state = "error";
+          weatherStatus.textContent = "Enter your API key first.";
+          keyInput.focus();
+          return;
+        }
+        if (!navigator.geolocation) {
+          weatherStatus.dataset.state = "error";
+          weatherStatus.textContent = "Location needs browser support and a secure page (HTTPS or localhost).";
+          return;
+        }
+        if (refreshInProgress) return;
+
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
+        activeLocation = null;
+        activeApiKey = "";
+        refreshInProgress = true;
+        locationButton.disabled = true;
+        fetchButton.disabled = true;
+        weatherStatus.dataset.state = "";
+        weatherStatus.textContent = "Waiting for location permission…";
+        try {
+          const position = await getCurrentPosition();
+          const location = {
+            lat: position.coords.latitude,
+            lon: position.coords.longitude,
+            name: "Your location"
+          };
+          const weather = await requestWeather(location, key);
+          const cityName = weather.name || "Your location";
+          const country = weather.sys && weather.sys.country ? `, ${weather.sys.country}` : "";
+          location.name = `${cityName}${country}`;
+          if (weather.name) cityInput.value = weather.name;
+          const hasGust = applyWeather(weather);
+          activeLocation = location;
+          activeApiKey = key;
+          showLiveStatus(hasGust, false);
+          scheduleWeatherRefresh();
+        } catch (error) {
+          weatherStatus.dataset.state = "error";
+          weatherStatus.textContent = error && typeof error.code === "number"
+            ? geolocationErrorMessage(error)
+            : error instanceof Error ? error.message : "Could not load local weather.";
+        } finally {
+          refreshInProgress = false;
+          locationButton.disabled = false;
+          fetchButton.disabled = false;
+        }
+      });
+
       weatherForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (refreshInProgress) return;
         const city = cityInput.value.trim();
         const key = keyInput.value.trim();
         if (!city || !key) {
@@ -520,9 +695,14 @@
           weatherStatus.textContent = "Enter both a city and an API key.";
           return;
         }
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
+        activeLocation = null;
+        activeApiKey = "";
+        refreshInProgress = true;
         fetchButton.disabled = true;
         weatherStatus.dataset.state = "";
-        weatherStatus.textContent = "Asking the atmosphere…";
+        weatherStatus.textContent = "Loading wind…";
         try {
           const geoUrl = new URL("https://api.openweathermap.org/geo/1.0/direct");
           geoUrl.search = new URLSearchParams({ q: city, limit: "1", appid: key }).toString();
@@ -531,37 +711,19 @@
           const places = await geoResponse.json();
           if (!Array.isArray(places) || places.length === 0) throw new Error(`Couldn’t find “${city}”. Try a city and country code, like “Paris, FR”.`);
 
-          const weatherUrl = new URL("https://api.openweathermap.org/data/2.5/weather");
-          weatherUrl.search = new URLSearchParams({
-            lat: String(places[0].lat),
-            lon: String(places[0].lon),
-            units: "metric",
-            appid: key
-          }).toString();
-          const weatherResponse = await fetch(weatherUrl);
-          if (!weatherResponse.ok) throw new Error(weatherResponse.status === 401 ? "API key not accepted yet. Check the key and activation status." : `Weather request failed (${weatherResponse.status}).`);
-          const weather = await weatherResponse.json();
-          if (!weather.wind || !Number.isFinite(weather.wind.speed) || !Number.isFinite(weather.wind.deg)) {
-            throw new Error("The weather response didn’t include usable wind speed and direction.");
-          }
-          const hasGust = Number.isFinite(weather.wind.gust);
-          state.speed = Math.max(0, weather.wind.speed);
-          state.deg = ((Math.round(weather.wind.deg) % 360) + 360) % 360;
-          state.gust = Math.max(state.speed, hasGust ? weather.wind.gust : state.speed);
-          speedSlider.value = String(Math.min(20, state.speed));
-          directionSlider.value = String(state.deg);
-          gustSlider.value = String(Math.min(28, state.gust));
-          state.speed = Number(speedSlider.value);
-          state.gust = Math.max(state.speed, Number(gustSlider.value));
-          updateReadout();
-          weatherStatus.dataset.state = "success";
-          weatherStatus.textContent = hasGust
-            ? `Wind updated for ${places[0].name}.`
-            : `Wind updated for ${places[0].name}; no gust reported, so steady wind is used.`;
+          const place = places[0];
+          const location = { lat: place.lat, lon: place.lon, name: place.name };
+          const weather = await requestWeather(location, key);
+          const hasGust = applyWeather(weather);
+          activeLocation = location;
+          activeApiKey = key;
+          showLiveStatus(hasGust, false);
+          scheduleWeatherRefresh();
         } catch (error) {
           weatherStatus.dataset.state = "error";
           weatherStatus.textContent = error instanceof Error ? error.message : "Could not load weather.";
         } finally {
+          refreshInProgress = false;
           fetchButton.disabled = false;
         }
       });
