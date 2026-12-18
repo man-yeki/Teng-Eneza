@@ -1,624 +1,575 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-          <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>Virtual Traveller</title>
-          <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
-          <style>
-            :root {
-              --bg-primary: #ffffff;
-              --bg-secondary: #f9f9f9;
-              --text-primary: #333333;
-              --text-secondary: #666666;
-              --border-color: #cccccc;
-              --card-bg: #ffffff;
-              --panel-bg: #f9f9f9;
-            }
-            
-            [data-theme="dark"] {
-              --bg-primary: #1e1e1e;
-              --bg-secondary: #2d2d2d;
-              --text-primary: #ffffff;
-              --text-secondary: #cccccc;
-              --border-color: #444444;
-              --card-bg: #2d2d2d;
-              --panel-bg: #3a3a3a;
-            }
-            
-            body {
-              background-color: var(--bg-primary);
-              color: var(--text-primary);
-              padding-bottom: 40px;
-              transition: background-color 0.3s, color 0.3s;
-            }
-            
-            .container { background-color: var(--bg-primary); }
-            .metrics-panel { margin-bottom: 15px; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; background-color: var(--panel-bg); color: var(--text-primary); }
-            .waypoint-container { margin-bottom: 15px; }
-            .waypoint-group { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
-            .waypoint-group .form-control { flex:1; background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color); }
-            .form-control { background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color); }
-            .form-control:focus { background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color); }
-            .panel { background-color: var(--card-bg); border-color: var(--border-color); color: var(--text-primary); }
-            .panel-default > .panel-heading { background-color: var(--panel-bg); border-color: var(--border-color); color: var(--text-primary); }
-            #loading-overlay { position: fixed; inset:0; background: rgba(255,255,255,0.9); z-index:1000; display:flex; justify-content:center; align-items:center; font-size:18px; }
-            [data-theme="dark"] #loading-overlay { background: rgba(30,30,30,0.95); color: #ffffff; }
-            .input-with-button { display:flex; gap:6px; }
-            
-            /* Dark/Light Mode Toggle */
-            #theme-toggle {
-              position: fixed;
-              top: 15px;
-              left: 15px;
-              z-index: 999;
-              background: var(--card-bg);
-              border: 2px solid var(--border-color);
-              border-radius: 50px;
-              padding: 8px 12px;
-              cursor: pointer;
-              font-size: 24px;
-              transition: all 0.3s;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            }
-            
-            #theme-toggle:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-            
-            /* Spotify Dual Display */
-            .charts-row { display: flex; gap: 15px; flex-wrap: wrap; }
-            .charts-col { flex: 1; min-width: 300px; }
-          </style>
-        </head>
-        <body>
-          <button id="theme-toggle" title="Toggle dark/light mode">☀️</button>
-          <div id="loading-overlay">Loading application and API keys securely...</div>
-          <div class="container">
-            <h1 class="text-center">Virtual Traveller</h1>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101314">
+  <title>Wind Veil</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e9e9df;
+      --muted: #9caaa8;
+      --line: rgba(233, 233, 223, .16);
+      --paper: #101314;
+      --panel: #181d1e;
+      --lime: #d6f278;
+      --blue: #a7d8d2;
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    }
 
-            <div class="form-group" style="margin-top:12px;">
-              <label for="Source"><span id="sourceFlag">🚩</span> Source:</label>
-              <div class="input-with-button">
-                <input type="text" class="form-control" id="Source" placeholder="A. Source Location">
-                <button class="btn btn-default" type="button" id="useSourceBtn">Use my device location</button>
-              </div>
-            </div>
+    * { box-sizing: border-box; }
 
-            <div id="waypoints-container" class="waypoint-container"></div>
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
 
-            <div class="form-group clearfix">
-              <div style="float:left; width:48%; margin-right:4%;">
-                <button class="btn btn-default btn-block" id="addStopBtn">+ Add Stop</button>
-              </div>
-              <div style="float:left; width:48%;">
-                <label for="Destination"><span id="destinationFlag">🏁</span> Destination:</label>
-                <div class="input-with-button">
-                  <input type="text" class="form-control" id="Destination" placeholder="Z. Final Destination">
-                  <button class="btn btn-default" type="button" id="useDestBtn">Use my device location</button>
-                </div>
-              </div>
-            </div>
+    button, input { font: inherit; }
+    button { color: inherit; }
 
-            <div class="form-group">
-              <label for="travelMode">Travel Mode:</label>
-              <select id="travelMode" class="form-control">
-                <option value="WALKING">Walking</option>
-                <option value="DRIVING">Driving</option>
-                <option value="BICYCLING">Bicycling</option>
-                <option value="TRANSIT">Transit</option>
-              </select>
-            </div>
+    .page {
+      width: min(1440px, 100%);
+      margin: auto;
+      padding: 28px clamp(18px, 4vw, 58px) 36px;
+    }
 
-            <div class="form-group">
-              <label for="speedControl">Animation Speed:</label>
-              <select id="speedControl" class="form-control">
-                <option value="0.5">0.5x (Slower)</option>
-                <option value="1" selected>1x (Natural Pace)</option>
-                <option value="2">2x (Run)</option>
-                <option value="5">5x (Fastest)</option>
-              </select>
-            </div>
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
 
-            <div class="btn-group" role="group" aria-label="Animation Controls">
-              <button class="btn btn-primary" id="startBtn">Let's Go</button>
-              <button class="btn btn-warning" id="pauseButton">Pause</button>
-              <button class="btn btn-success" id="resumeButton" style="display:none;">Resume</button>
-              <button class="btn btn-info" id="returnButton">Head Back</button>
-            </div>
+    .wordmark, .label, .metric-label, .status {
+      font-family: "Courier New", monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
 
-            <div class="metrics-panel" style="margin-top:12px;">
-              <strong>📊 Metrics:</strong>
-              <span id="initialDuration">Total Time: N/A</span> |
-              <span id="initialDistance">Total Distance: N/A</span> |
-              <span id="remainingTime">Remaining Time: N/A</span> |
-              <span id="remainingDistance">Remaining Distance: N/A</span>
-            </div>
+    .wordmark { font-size: 12px; color: var(--lime); }
+    .copyright { color: var(--muted); font-size: 11px; }
 
-            <div id="map" style="height:500px; width:100%;"></div>
+    .veil {
+      position: relative;
+      overflow: hidden;
+      min-height: 330px;
+      height: clamp(330px, 45vw, 590px);
+      background:
+        radial-gradient(ellipse at 68% 7%, rgba(166, 218, 210, .18), transparent 38%),
+        linear-gradient(180deg, #253132 0%, #171e1f 53%, #111516 100%);
+      border: 1px solid rgba(220, 237, 224, .2);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, .28);
+    }
 
-            <div id="directions-panel" class="panel panel-default" style="padding:15px; margin-top:12px;"><h3>Route Steps:</h3></div>
+    .veil::before {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background: linear-gradient(90deg, rgba(6, 9, 10, .42), transparent 24%, transparent 77%, rgba(6, 9, 10, .32));
+    }
 
-            <div id="weather-display" class="panel panel-default" style="padding:15px; text-align:center; margin-top:12px;">
-              <h3>Current Weather:</h3>
-              <div id="weather-content">Awaiting coordinates to fetch weather...</div>
-            </div>
+    canvas { display: block; width: 100%; height: 100%; }
 
-            <div id="charts-display" class="metrics-panel" style="text-align:center;"><h3>🎧 Top Music Charts</h3><p>Automatic country-aware fetch enabled.</p><div id="charts-current-source" style="font-size:12px;color:var(--text-secondary);margin-top:6px">Source: N/A</div></div>
-            <div id="charts-meta" class="metrics-panel" style="padding:8px; font-size:12px; color:var(--text-secondary); text-align:center;"><span id="charts-fetch-info">Fetch info will appear here</span></div>          </div>
+    .fullscreen-button {
+      padding: 9px 12px;
+      border: 1px solid rgba(233, 233, 223, .35);
+      background: rgba(16, 19, 20, .78);
+      color: var(--ink);
+      font: 11px "Courier New", monospace;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .fullscreen-button:hover { border-color: var(--lime); color: var(--lime); }
+    .wind-display:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      background: var(--paper);
+    }
+
+    .wind-display:fullscreen .veil {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .wind-display:fullscreen .metrics {
+      flex: 0 0 auto;
+      border-top: 1px solid var(--line);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      border-top: 0;
+    }
+
+    .metric { min-width: 0; padding: 17px 20px 19px; border-right: 1px solid var(--line); }
+    .metric:nth-child(4), .fullscreen-cell { border-right: 0; }
+    .fullscreen-cell { display: flex; align-items: center; justify-content: center; padding: 10px; }
+    .metric-label { color: var(--muted); font-size: 10px; }
+    .metric-value { margin-top: 7px; font-size: 21px; letter-spacing: -.03em; }
+    .metric-detail { margin-top: 4px; color: #a1aeaa; font-size: 11px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .card { padding: 23px; background: var(--panel); border: 1px solid var(--line); }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 21px;
+      color: var(--blue);
+      font: 11px "Courier New", monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .api-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 9px; }
+    .field { min-width: 0; }
+    .label { display: block; margin: 0 0 7px; color: var(--muted); font-size: 9px; }
+    .text-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      outline: 0;
+      background: #111617;
+      color: var(--ink);
+    }
+    .text-input:focus, input[type="range"]:focus-visible, button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .action {
+      align-self: end;
+      height: 42px;
+      padding: 0 16px;
+      border: 0;
+      background: var(--lime);
+      color: #17201a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .action:disabled { opacity: .65; cursor: wait; }
+    .api-note, .status { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .status { min-height: 16px; letter-spacing: .02em; text-transform: none; }
+    .status[data-state="error"] { color: #ff9a86; }
+    .status[data-state="success"] { color: var(--lime); }
+
+    .slider-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    .slider-heading { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 9px; }
+    .slider-heading label { color: #dce2d9; font-size: 12px; }
+    .slider-value { color: var(--lime); font: 12px "Courier New", monospace; }
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      margin: 4px 0;
+      accent-color: var(--lime);
+      cursor: pointer;
+    }
+    .copyright { margin-top: 28px; text-align: right; }
+    .fullscreen-status { position: absolute; }
+
+    @media (max-width: 760px) {
+      .slider-list { grid-template-columns: 1fr; gap: 19px; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
+      .metric { padding: 14px; }
+      .fullscreen-cell { padding: 10px; }
+    }
+    @media (max-width: 480px) {
+      .page { padding-inline: 14px; }
+      header { align-items: flex-start; }
+      .api-form { grid-template-columns: 1fr 1fr; }
+      .api-form .field:nth-child(2) { grid-column: 1 / -1; }
+      .api-form .action { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="wordmark">A study in moving air</div>
+    </header>
+
+    <section class="wind-display" id="windDisplay" aria-label="Wind veil and readings">
+      <section class="veil" id="veil" aria-label="Wind veil simulation">
+        <canvas id="veilCanvas" aria-label="A simulated facade of rippling aluminum louvers"></canvas>
+      </section>
+      <section class="metrics" aria-label="Wind readings">
+        <div class="metric">
+          <div class="metric-label">Wind speed</div>
+          <div class="metric-value" id="speedMetric">6.2 m/s</div>
+          <div class="metric-detail" id="beaufortMetric">Moderate breeze · Beaufort 4</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gust</div>
+          <div class="metric-value" id="gustMetric">11.4 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">From</div>
+          <div class="metric-value" id="directionMetric">NW · 315°</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Toward</div>
+          <div class="metric-value" id="towardMetric">SE · 135°</div>
+        </div>
+        <div class="metric fullscreen-cell">
+          <button class="fullscreen-button" id="fullscreenButton" type="button" aria-pressed="false">Fullscreen</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="workspace" aria-label="Weather and simulation controls">
+      <div class="card">
+        <h2 class="card-title"><span>Wind controls</span></h2>
+        <div class="slider-list">
+          <div>
+            <div class="slider-heading"><label for="speedSlider">Speed</label><output class="slider-value" id="speedOutput">6.2 m/s</output></div>
+            <input id="speedSlider" type="range" min="0" max="20" step="0.1" value="6.2">
+          </div>
+          <div>
+            <div class="slider-heading"><label for="directionSlider">From</label><output class="slider-value" id="directionOutput">315° · NW</output></div>
+            <input id="directionSlider" type="range" min="0" max="359" step="1" value="315">
+          </div>
+          <div>
+            <div class="slider-heading"><label for="gustSlider">Gust</label><output class="slider-value" id="gustOutput">11.4 m/s</output></div>
+            <input id="gustSlider" type="range" min="0" max="28" step="0.1" value="11.4">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><span>Invite the local wind</span></h2>
+        <form class="api-form" id="weatherForm">
+          <div class="field">
+            <label class="label" for="cityInput">City</label>
+            <input class="text-input" id="cityInput" name="city" value="Charlotte" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label class="label" for="keyInput">API key</label>
+            <input class="text-input" id="keyInput" name="key" type="password" placeholder="Your OpenWeather key" autocomplete="off" required>
+          </div>
+          <button class="action" id="fetchButton" type="submit">Fetch wind ↗</button>
+        </form>
+        <p class="api-note">OpenWeather current weather · metric.</p>
+        <p class="api-note">Client-side keys are visible if published.</p>
+        <p class="status" id="weatherStatus" role="status" aria-live="polite">Demo wind. Enter a key for live data.</p>
+      </div>
+    </section>
+
+    <footer class="copyright">© 2026</footer>
+    <p class="visually-hidden fullscreen-status" id="fullscreenStatus" aria-live="polite"></p>
+  </main>
 
   <script>
-          (function(){
-            // ========== DARK/LIGHT MODE TOGGLE ==========
-            const COUNTRY_FLAG_MAP = {
-              'US': '🇺🇸', 'GB': '🇬🇧', 'FR': '🇫🇷', 'DE': '🇩🇪', 'IT': '🇮🇹', 'ES': '🇪🇸',
-              'SE': '🇸🇪', 'NO': '🇳🇴', 'NL': '🇳🇱', 'BE': '🇧🇪', 'AT': '🇦🇹', 'CH': '🇨🇭',
-              'PL': '🇵🇱', 'CZ': '🇨🇿', 'HU': '🇭🇺', 'RO': '🇷🇴', 'GR': '🇬🇷', 'PT': '🇵🇹',
-              'IE': '🇮🇪', 'DK': '🇩🇰', 'FI': '🇫🇮',
-              'AU': '🇦🇺', 'NZ': '🇳🇿', 'CA': '🇨🇦', 'MX': '🇲🇽', 'BR': '🇧🇷', 'AR': '🇦🇷',
-              'CL': '🇨🇱', 'CO': '🇨🇴', 'PE': '🇵🇪',
-              'JP': '🇯🇵', 'KR': '🇰🇷', 'IN': '🇮🇳', 'CN': '🇨🇳', 'SG': '🇸🇬', 'TH': '🇹🇭',
-              'MY': '🇲🇾', 'ID': '🇮🇩', 'PH': '🇵🇭', 'VN': '🇻🇳',
-              'TR': '🇹🇷', 'IL': '🇮🇱', 'SA': '🇸🇦', 'AE': '🇦🇪'
-            };
-            
-            function initTheme() {
-              const saved = localStorage.getItem('theme') || 'light';
-              document.documentElement.setAttribute('data-theme', saved);
-              updateThemeButton(saved);
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("veilCanvas");
+      const ctx = canvas.getContext("2d");
+      const speedSlider = document.getElementById("speedSlider");
+      const directionSlider = document.getElementById("directionSlider");
+      const gustSlider = document.getElementById("gustSlider");
+      const weatherForm = document.getElementById("weatherForm");
+      const fetchButton = document.getElementById("fetchButton");
+      const weatherStatus = document.getElementById("weatherStatus");
+      const cityInput = document.getElementById("cityInput");
+      const keyInput = document.getElementById("keyInput");
+      const windDisplay = document.getElementById("windDisplay");
+      const fullscreenButton = document.getElementById("fullscreenButton");
+      const fullscreenStatus = document.getElementById("fullscreenStatus");
+      const cardinal = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const state = { speed: 6.2, deg: 315, gust: 11.4 };
+      let panels = [];
+      let width = 0;
+      let height = 0;
+      let pixelRatio = 1;
+      let pointer = { x: -1, y: -1 };
+      let lastTime = 0;
+      let elapsed = 0;
+
+      function cardinalName(deg) {
+        return cardinal[Math.round(deg / 45) % 8];
+      }
+
+      function beaufort(speed) {
+        const scales = [
+          [0.3, "Calm", 0], [1.6, "Light air", 1], [3.4, "Light breeze", 2],
+          [5.5, "Gentle breeze", 3], [8.0, "Moderate breeze", 4],
+          [10.8, "Fresh breeze", 5], [13.9, "Strong breeze", 6],
+          [17.2, "High wind", 7], [20.8, "Gale", 8]
+        ];
+        let level = 9;
+        let label = "Strong gale";
+        for (const [limit, name, number] of scales) {
+          if (speed < limit) {
+            level = number;
+            label = name;
+            break;
+          }
+        }
+        return { label, level };
+      }
+
+      function updateReadout() {
+        const toward = (state.deg + 180) % 360;
+        const windScale = beaufort(state.speed);
+        document.getElementById("speedMetric").textContent = `${state.speed.toFixed(1)} m/s`;
+        document.getElementById("gustMetric").textContent = `${state.gust.toFixed(1)} m/s`;
+        document.getElementById("directionMetric").textContent = `${cardinalName(state.deg)} · ${state.deg}°`;
+        document.getElementById("towardMetric").textContent = `${cardinalName(toward)} · ${toward}°`;
+        document.getElementById("beaufortMetric").textContent = `${windScale.label} · Beaufort ${windScale.level}`;
+        document.getElementById("speedOutput").textContent = `${state.speed.toFixed(1)} m/s`;
+        document.getElementById("directionOutput").textContent = `${state.deg}° · ${cardinalName(state.deg)}`;
+        document.getElementById("gustOutput").textContent = `${state.gust.toFixed(1)} m/s`;
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        const columns = Math.max(12, Math.ceil(width / 22));
+        const rows = Math.max(9, Math.ceil(height / 22));
+        const tileW = width / columns;
+        const tileH = height / rows;
+        panels = [];
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < columns; col++) {
+            panels.push({
+              x: col * tileW,
+              y: row * tileH,
+              w: tileW,
+              h: tileH,
+              row,
+              col,
+              angle: 0
+            });
+          }
+        }
+      }
+
+      function draw(timestamp) {
+        if (lastTime) elapsed += Math.min((timestamp - lastTime) / 1000, 0.05);
+        lastTime = timestamp;
+        ctx.clearRect(0, 0, width, height);
+
+        const from = state.deg * Math.PI / 180;
+        const flowX = -Math.sin(from);
+        const flowY = Math.cos(from);
+        const speedFactor = Math.min(state.speed / 18, 1);
+        const gustDelta = Math.max(0, state.gust - state.speed);
+        let hovered = null;
+        let nearestDistance = Infinity;
+
+        for (const panel of panels) {
+          const cx = panel.x + panel.w / 2;
+          const cy = panel.y + panel.h / 2;
+          const nx = cx / width;
+          const ny = cy / height;
+          const along = (nx * flowX + ny * flowY) * 13;
+          const cross = (nx * -flowY + ny * flowX) * 9;
+          const wave = Math.sin(along * 2.2 - elapsed * (0.55 + speedFactor * 2.3) + cross * 0.75);
+          const wave2 = Math.sin(along * 4.4 - elapsed * (0.8 + speedFactor * 3.2) + cross * 1.8);
+          const burst = Math.sin(along * 1.3 - elapsed * 1.7 + cross * 2.1);
+          const lift = 0.06 + speedFactor * 0.37 + Math.max(0, wave) * (0.09 + speedFactor * 0.3);
+          const flutter = Math.max(0, burst) * Math.min(gustDelta / 25, 0.45);
+          const angle = Math.min(1.38, Math.max(0.025, lift + wave2 * 0.1 * speedFactor + flutter));
+          panel.angle = angle;
+
+          const projectedH = panel.h * Math.cos(angle);
+          const skew = Math.sin(angle) * panel.h * (flowX * 0.32 + flowY * 0.18);
+          const flash = Math.max(0, Math.cos(angle * 2.2 + wave * 0.65 + 0.4));
+          const brightness = Math.round(54 + flash * 27 + wave * 5);
+          const hue = 165 + Math.round(flash * 14);
+          const x = panel.x + 0.65;
+          const y = panel.y + 0.75;
+          const w = Math.max(1, panel.w - 1.3);
+          const h = Math.max(1, projectedH - 1.25);
+
+          ctx.fillStyle = `rgba(2, 6, 7, ${0.72 + (1 - Math.cos(angle)) * 0.18})`;
+          ctx.fillRect(x, y, w, panel.h - 1);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + w, y);
+          ctx.lineTo(x + w + skew, y + h);
+          ctx.lineTo(x + skew, y + h);
+          ctx.closePath();
+          ctx.fillStyle = `hsl(${hue} 12% ${brightness}%)`;
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(224, 242, 229, ${0.09 + flash * 0.23})`;
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(x + 1, y + 1);
+          ctx.lineTo(x + w - 1, y + 1);
+          ctx.stroke();
+
+          if (pointer.x >= x && pointer.x <= x + w && pointer.y >= y && pointer.y <= y + panel.h) {
+            const distance = Math.hypot(pointer.x - cx, pointer.y - cy);
+            if (distance < nearestDistance) {
+              nearestDistance = distance;
+              hovered = panel;
             }
-            
-            function toggleTheme() {
-              const current = document.documentElement.getAttribute('data-theme') || 'light';
-              const newTheme = current === 'dark' ? 'light' : 'dark';
-              document.documentElement.setAttribute('data-theme', newTheme);
-              localStorage.setItem('theme', newTheme);
-              updateThemeButton(newTheme);
-            }
-            
-            function updateThemeButton(theme) {
-              const btn = document.getElementById('theme-toggle');
-              if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
-            }
-            
-            initTheme();
-            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
-            
-            // ========== CONSTANTS ==========
-            const SHORT_INTERVAL_MIN = 10;
-            const LONG_INTERVAL_MIN = 30;
-            const SHORT_INTERVAL_MS = SHORT_INTERVAL_MIN * 60 * 1000;
-            const LONG_INTERVAL_MS = LONG_INTERVAL_MIN * 60 * 1000;
-            const GEO_THROTTLE_MS = 2000;
-            const WEATHER_THROTTLE_MS = 10000;
+          }
+        }
 
-            const STATE = { 
-              apiConfig:null, map:null, directionsService:null, directionsRenderer:null, geocoder:null, 
-              marker:null, currentRoute:null, animationId:null, totalDurationSeconds:0, totalDistanceMeters:0,
-              animationStartTime: null, animationDuration: null
-            };
+        if (hovered) {
+          const px = hovered.x + hovered.w / 2;
+          const py = hovered.y + hovered.h * 0.55;
+          ctx.strokeStyle = "rgba(214, 242, 120, .9)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(hovered.x + 1, hovered.y + 1, hovered.w - 2, hovered.h - 2);
+          const text = `ROW ${String(hovered.row + 1).padStart(2, "0")} / TILE ${String(hovered.col + 1).padStart(2, "0")}  ·  ${(hovered.angle * 180 / Math.PI).toFixed(1)}°`;
+          ctx.font = "10px Courier New";
+          const boxW = ctx.measureText(text).width + 16;
+          const boxX = Math.min(Math.max(8, px - boxW / 2), width - boxW - 8);
+          const boxY = py > height * 0.5 ? Math.max(8, py - 31) : py + 12;
+          ctx.fillStyle = "rgba(10, 15, 15, .92)";
+          ctx.fillRect(boxX, boxY, boxW, 22);
+          ctx.fillStyle = "#d6f278";
+          ctx.fillText(text, boxX + 8, boxY + 15);
+          canvas.style.cursor = "crosshair";
+        } else {
+          canvas.style.cursor = "default";
+        }
+        requestAnimationFrame(draw);
+      }
 
-            // Pre-seeded country -> Spotify Top-50 playlist mapping.
-            // We seed many known markets for instant display. If a country is missing
-            // the code will call the server-side search (spotify_proxy.php?country=XX).
-            const SPOTIFY_CHART_MAPPING = {
-              'GLOBAL': '37i9dQZEVXbMDoHDwVN2tF',
-              'US': '37i9dQZEVXbLpIu52CHZc9', 'GB': '37i9dQZEVXbIPWwFssbupI',
-              'CA': '37i9dQZEVXbIU4Xrfx0Vdl', 'AU': '37i9dQZEVXbJiZoDuWVFcJ', 'NZ': '37i9dQZEVXbM9MnZHfKQhL',
+      function syncState() {
+        state.speed = Number(speedSlider.value);
+        state.deg = Number(directionSlider.value);
+        state.gust = Math.max(Number(gustSlider.value), state.speed);
+        gustSlider.value = String(state.gust);
+        updateReadout();
+      }
 
-              // Europe - major markets
-              'FR': '37i9dQZEVXbIPWwFssbupI', 'DE': '37i9dQZEVXbIPWwFssbupI', 'IT': '37i9dQZEVXbLQwoPv4dDHf',
-              'ES': '37i9dQZEVXbMJ9B1s7LwXr', 'NL': '37i9dQZEVXbLxjXBvMkb1H', 'BE': '37i9dQZEVXbKP7qWmIjH5R',
-              'AT': '37i9dQZEVXbN9r0u0i3ybH', 'CH': '37i9dQZEVXbIPWwFssbupI', 'SE': '37i9dQZEVXbLx4ZjCy0HGQ',
-              'NO': '37i9dQZEVXbKbEQUhZDRLt', 'DK': '37i9dQZEVXbMqp4SlvRrxG', 'FI': '37i9dQZEVXbN5phKZhH3tX',
-              'IE': '37i9dQZEVXbN2mtOJEFl2p', 'PT': '37i9dQZEVXbJarx5DjKbfB', 'GR': '37i9dQZEVXbN3dg7ZB5Bca',
-              'PL': '37i9dQZEVXbM4fhAiTaKJT', 'CZ': '37i9dQZEVXbLc0S2oZAw0A', 'HU': '37i9dQZEVXbOY6mWYvbPMj',
-              'RO': '37i9dQZEVXbOYqWG0Wbxme', 'SK': '37i9dQZEVXbKxYc0kL4bWw', 'SI': '37i9dQZEVXbJfcd3tHq9iX',
+      for (const slider of [speedSlider, directionSlider, gustSlider]) {
+        slider.addEventListener("input", syncState);
+      }
 
-              // Americas
-              'MX': '37i9dQZEVXbKEUN8XXVLNQ', 'BR': '37i9dQZEVXbJEOYWxXUYdh', 'AR': '37i9dQZEVXbOhqOzxP3EYm',
-              'CL': '37i9dQZEVXbJAUoWKdUvWY', 'CO': '37i9dQZEVXbOa2lXcSIx7F', 'PE': '37i9dQZEVXbOhKBcMtbjjJ',
-              'US-TERRITORY': '37i9dQZEVXbMDoHDwVN2tF',
+      fullscreenButton.addEventListener("click", async () => {
+        fullscreenStatus.textContent = "";
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else if (windDisplay.requestFullscreen) {
+            await windDisplay.requestFullscreen();
+          } else {
+            fullscreenStatus.textContent = "Fullscreen is unavailable in this browser.";
+          }
+        } catch {
+          fullscreenStatus.textContent = "Could not change fullscreen mode.";
+        }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        const isFullscreen = document.fullscreenElement === windDisplay;
+        fullscreenButton.textContent = isFullscreen ? "Exit fullscreen" : "Fullscreen";
+        fullscreenButton.setAttribute("aria-pressed", String(isFullscreen));
+        resize();
+      });
 
-              // Asia-Pacific
-              'JP': '37i9dQZEVXbKXQ4mDH7BPL', 'KR': '37i9dQZEVXbNYumMoMlRsV', 'SG': '37i9dQZEVXbKJ4mHCVETOe',
-              'IN': '37i9dQZEVXbMj13XEm8G9n', 'CN': '37i9dQZEVXbIQnj7RxkQjI', 'HK': '37i9dQZEVXbIWYl0Q0X3oQ',
-              'TH': '37i9dQZEVXbMuLJDnvzT87', 'MY': '37i9dQZEVXbM7qL5C6d24L', 'ID': '37i9dQZEVXbM1w8e7w7oGm',
-              'PH': '37i9dQZEVXbLAiHwuHPO6K', 'VN': '37i9dQZEVXbO3ouR9naxXr', 'ID-ALT': '37i9dQZEVXbM1w8e7w7oGm',
+      canvas.addEventListener("pointermove", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      });
+      canvas.addEventListener("pointerleave", () => { pointer = { x: -1, y: -1 }; });
+      window.addEventListener("resize", resize);
 
-              // Middle East & Africa (mapped where known, otherwise fallback to GLOBAL)
-              'TR': '37i9dQZEVXbJiZoDuWVFcJ', 'IL': '37i9dQZEVXbIBUPXXy3Sfe', 'SA': '37i9dQZEVXbNpIZVb1Ql6j',
-              'AE': '37i9dQZEVXbHVx6OFNJL3I', 'ZA': '37i9dQZEVXbMDoHDwVN2tF',
+      weatherForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const city = cityInput.value.trim();
+        const key = keyInput.value.trim();
+        if (!city || !key) {
+          weatherStatus.dataset.state = "error";
+          weatherStatus.textContent = "Enter both a city and an API key.";
+          return;
+        }
+        fetchButton.disabled = true;
+        weatherStatus.dataset.state = "";
+        weatherStatus.textContent = "Asking the atmosphere…";
+        try {
+          const geoUrl = new URL("https://api.openweathermap.org/geo/1.0/direct");
+          geoUrl.search = new URLSearchParams({ q: city, limit: "1", appid: key }).toString();
+          const geoResponse = await fetch(geoUrl);
+          if (!geoResponse.ok) throw new Error(geoResponse.status === 401 ? "API key not accepted yet. Check the key and activation status." : `Geocoding request failed (${geoResponse.status}).`);
+          const places = await geoResponse.json();
+          if (!Array.isArray(places) || places.length === 0) throw new Error(`Couldn’t find “${city}”. Try a city and country code, like “Paris, FR”.`);
 
-              // fallback for any other country will be handled by search endpoint
-            };
-            const SPOTIFY_BASE_URL = 'https://open.spotify.com/playlist/';
+          const weatherUrl = new URL("https://api.openweathermap.org/data/2.5/weather");
+          weatherUrl.search = new URLSearchParams({
+            lat: String(places[0].lat),
+            lon: String(places[0].lon),
+            units: "metric",
+            appid: key
+          }).toString();
+          const weatherResponse = await fetch(weatherUrl);
+          if (!weatherResponse.ok) throw new Error(weatherResponse.status === 401 ? "API key not accepted yet. Check the key and activation status." : `Weather request failed (${weatherResponse.status}).`);
+          const weather = await weatherResponse.json();
+          if (!weather.wind || !Number.isFinite(weather.wind.speed) || !Number.isFinite(weather.wind.deg)) {
+            throw new Error("The weather response didn’t include usable wind speed and direction.");
+          }
+          const hasGust = Number.isFinite(weather.wind.gust);
+          state.speed = Math.max(0, weather.wind.speed);
+          state.deg = ((Math.round(weather.wind.deg) % 360) + 360) % 360;
+          state.gust = Math.max(state.speed, hasGust ? weather.wind.gust : state.speed);
+          speedSlider.value = String(Math.min(20, state.speed));
+          directionSlider.value = String(state.deg);
+          gustSlider.value = String(Math.min(28, state.gust));
+          state.speed = Number(speedSlider.value);
+          state.gust = Math.max(state.speed, Number(gustSlider.value));
+          updateReadout();
+          weatherStatus.dataset.state = "success";
+          weatherStatus.textContent = hasGust
+            ? `Wind updated for ${places[0].name}.`
+            : `Wind updated for ${places[0].name}; no gust reported, so steady wind is used.`;
+        } catch (error) {
+          weatherStatus.dataset.state = "error";
+          weatherStatus.textContent = error instanceof Error ? error.message : "Could not load weather.";
+        } finally {
+          fetchButton.disabled = false;
+        }
+      });
 
-            let currentCountryCode = null;
-            const lastSpotifyFetchByCountry = {};
-            let lastGeocodeTs = 0, lastWeatherTs = 0;
-            let lastSpotifyFetchTime = null;
-            
-            setTimeout(() => {
-              const overlay = document.getElementById('loading-overlay');
-              if (overlay && overlay.style.display !== 'none') {
-                console.warn('[init] Timeout: hiding overlay after 5 seconds');
-                overlay.style.display = 'none';
-              }
-            }, 5000);
-            
-            document.addEventListener('DOMContentLoaded', init);
-
-            async function init(){
-              try{
-                console.log('[init] Starting initialization...');
-                const r = await fetch('api_config.php'); 
-                console.log('[init] api_config.php response:', r.status);
-                if (!r.ok) throw new Error('api_config.php failed (HTTP ' + r.status + ')');
-                STATE.apiConfig = await r.json();
-                console.log('[init] API config loaded:', STATE.apiConfig);
-                const key = STATE.apiConfig.googleMapsKey || '';
-                if (!key) throw new Error('googleMapsKey missing in api_config.php');
-                console.log('[init] Loading Google Maps with key...');
-                await loadMaps(key);
-                console.log('[init] Google Maps loaded, setting up UI...');
-                setupUI();
-                console.log('[init] UI setup complete!');
-              }catch(e){
-                console.error('[init] ERROR:', e);
-                const overlay = document.getElementById('loading-overlay');
-                if (overlay) overlay.style.display = 'none';
-                try{
-                  const container = document.querySelector('.container') || document.body;
-                  const banner = document.createElement('div');
-                  banner.className = 'alert alert-danger';
-                  banner.style.marginTop = '10px';
-                  banner.style.zIndex = '999';
-                  banner.innerHTML = '<strong>Initialization Error:</strong> ' + (e.message || e) + '<br><small>Check browser DevTools Console (F12) for details.</small>';
-                  container.insertBefore(banner, container.firstChild);
-                }catch(inner){ console.error('[init] Failed to show error banner:', inner); }
-                return;
-              }
-              const overlay = document.getElementById('loading-overlay');
-              if (overlay) overlay.style.display = 'none';
-            }
-
-            function loadMaps(key){
-              return new Promise((resolve,reject)=>{ const s=document.createElement('script'); s.src=`https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places,geometry`; s.onload=resolve; s.onerror=()=>reject(new Error('Failed to load Google Maps')); document.head.appendChild(s); });
-            }
-
-            function setupUI(){
-              STATE.map = new google.maps.Map(document.getElementById('map'), { center:{lat:0,lng:0}, zoom:2 });
-              STATE.directionsService = new google.maps.DirectionsService();
-              STATE.directionsRenderer = new google.maps.DirectionsRenderer({suppressMarkers:true});
-              STATE.directionsRenderer.setMap(STATE.map); STATE.directionsRenderer.setPanel(document.getElementById('directions-panel'));
-              STATE.geocoder = new google.maps.Geocoder();
-
-              document.getElementById('useSourceBtn').addEventListener('click', ()=>useDeviceLocationFor('Source'));
-              document.getElementById('useDestBtn').addEventListener('click', ()=>useDeviceLocationFor('Destination'));
-              document.getElementById('addStopBtn').addEventListener('click', addWaypointInput);
-              document.getElementById('startBtn').addEventListener('click', calculateRoute);
-              document.getElementById('pauseButton').addEventListener('click', pauseAnimation);
-              document.getElementById('resumeButton').addEventListener('click', resumeAnimation);
-              document.getElementById('returnButton').addEventListener('click', toggleReturn);
-
-              new google.maps.places.Autocomplete(document.getElementById('Source'));
-              new google.maps.places.Autocomplete(document.getElementById('Destination'));
-            }
-
-            function useDeviceLocationFor(inputId){
-              const el=document.getElementById(inputId); if(!navigator.geolocation){ alert('Geolocation not available'); return; }
-              el.value='Detecting device location...';
-              navigator.geolocation.getCurrentPosition(pos=>{ const lat=pos.coords.latitude, lng=pos.coords.longitude; STATE.geocoder.geocode({location:{lat,lng}}, (results,status)=>{ if(status==='OK'&&results[0]) el.value=results[0].formatted_address; else el.value=`${lat.toFixed(6)}, ${lng.toFixed(6)}`; onPointerMove({lat,lng}); }); }, err=>{ el.value=''; alert('Unable to get device location: '+err.message); }, {enableHighAccuracy:true, timeout:10000});
-            }
-
-            function addWaypointInput(){ 
-              const container=document.getElementById('waypoints-container'); 
-              const row=document.createElement('div'); 
-              row.className='waypoint-group'; 
-              const label = document.createElement('span');
-              label.textContent = '🚩 ';
-              label.style.fontSize = '18px';
-              const input=document.createElement('input'); 
-              input.className='form-control'; 
-              input.placeholder='Stop'; 
-              const rem=document.createElement('button'); 
-              rem.className='btn btn-danger btn-sm'; 
-              rem.type='button'; 
-              rem.innerText='✖'; 
-              rem.onclick=()=>container.removeChild(row); 
-              row.appendChild(label);
-              row.appendChild(input); 
-              row.appendChild(rem); 
-              container.appendChild(row); 
-              if(window.google && google.maps && google.maps.places) new google.maps.places.Autocomplete(input); 
-            }
-
-            function onPointerMove(latlng){ 
-              const now=Date.now(); 
-              if(now-lastWeatherTs>WEATHER_THROTTLE_MS){ lastWeatherTs=now; fetchWeather(latlng.lat, latlng.lng); } 
-              if(now-lastGeocodeTs>GEO_THROTTLE_MS){ lastGeocodeTs=now; checkCountry(latlng); } 
-            }
-
-            function checkCountry(latlng){ 
-              if(!STATE.geocoder) return; 
-              STATE.geocoder.geocode({location:latlng}, (results,status)=>{ 
-                if(status==='OK'&&results[0]){ 
-                  let country='GLOBAL'; 
-                  for(const c of results[0].address_components) if(c.types.includes('country')){ country=c.short_name.toUpperCase(); break; } 
-                  handleCountryUpdate(country); 
-                } else if(status==='OVER_QUERY_LIMIT'){ console.warn('Geocoder quota hit'); } 
-              }); 
-            }
-
-            function handleCountryUpdate(countryCode){ 
-              const now=Date.now(); 
-              const changed = countryCode!==currentCountryCode; 
-              if(changed){ 
-                currentCountryCode=countryCode; 
-                fetchSpotifyForCountry(countryCode);
-                fetchSpotifyForCountry('GLOBAL');
-                lastSpotifyFetchByCountry[countryCode]=now;
-                lastSpotifyFetchByCountry['GLOBAL']=now;
-                return; 
-              } 
-              const interval = (STATE.animationId ? SHORT_INTERVAL_MS : LONG_INTERVAL_MS); 
-              const last = lastSpotifyFetchByCountry[countryCode]||0; 
-              if(now-last>=interval){ 
-                fetchSpotifyForCountry(countryCode);
-                fetchSpotifyForCountry('GLOBAL');
-                lastSpotifyFetchByCountry[countryCode]=now;
-                lastSpotifyFetchByCountry['GLOBAL']=now;
-              } 
-            }
-
-            async function fetchSpotifyForCountry(countryCode){ 
-              const chartsDiv=document.getElementById('charts-display'); 
-              // Prefer static mapping for instant display; otherwise attempt server-side search
-              let pid = SPOTIFY_CHART_MAPPING[countryCode]||null;
-              const cachedKey = 'spotify_pid_' + (countryCode||'GLOBAL');
-              try{ const ls = localStorage.getItem(cachedKey); if(!pid && ls) { pid = ls; } }catch(e){}
-              const flagEmoji = COUNTRY_FLAG_MAP[countryCode] || '🌍';
-              const title = countryCode === 'GLOBAL' ? '🌍 Global Top 50' : `${flagEmoji} ${countryCode} Top 50`;
-              
-              let sourceType = pid ? 'static' : null; // static mapping by default when pid exists
-              if(!pid){ 
-                // Ask server to search Spotify for a best-match playlist for this country
-                chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><p style="color:var(--text-secondary)">Searching playlist for ${escapeHtml(countryCode)}...</p>`;
-                try{
-                  const sr = await fetch(`spotify_proxy.php?country=${encodeURIComponent(countryCode)}`);
-                  if(!sr.ok) throw new Error('Search request failed: '+sr.status);
-                  const sjson = await sr.json();
-                  if(sjson && sjson.best && sjson.best.id){
-                    pid = sjson.best.id;
-                    sourceType = 'search(best)';
-                    try{ localStorage.setItem(cachedKey, pid); }catch(e){}
-                  } else if(sjson && Array.isArray(sjson.results) && sjson.results.length){
-                    pid = sjson.results[0]['id'];
-                    sourceType = 'search(first)';
-                    try{ localStorage.setItem(cachedKey, pid); }catch(e){}
-                  } else {
-                    chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><p style="color:var(--text-secondary)">No country-specific playlist found — showing Global only.</p>`;
-                    // Still fetch global
-                    fetchSpotifyForCountry('GLOBAL');
-                    return;
-                  }
-                }catch(err){
-                  console.error('Playlist search failed for', countryCode, err);
-                  chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><p style="color:var(--text-secondary)">Search error: ${escapeHtml(err.message)}</p>`;
-                  fetchSpotifyForCountry('GLOBAL');
-                  return;
-                }
-              } 
-              
-              try{ 
-                const res = await fetch(`spotify_proxy.php?playlist=${encodeURIComponent(pid)}&limit=10`); 
-                if(!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json(); 
-                
-                if(data.error) throw new Error(data.error.message || 'Spotify returned an error');
-                
-                const items = data.items||data.tracks||[]; 
-                if(!items.length){ 
-                  chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><a class="btn btn-success btn-sm" href="${SPOTIFY_BASE_URL}${pid}" target="_blank">View Top 50 on Spotify</a>`; 
-                  updateFetchInfo(countryCode); 
-                  return; 
-                } 
-                
-                let html='<ol style="padding-left:20px">'; 
-                for(let i=0;i<Math.min(10,items.length);i++){ 
-                  const it=items[i]; 
-                  const track = it.track||it; 
-                  const name = track.name||'Unknown'; 
-                  const artists=(track.artists||[]).map(a=>a.name).join(', '); 
-                  const link=(track.external_urls&&track.external_urls.spotify)?track.external_urls.spotify:(track.uri?`https://open.spotify.com/track/${track.id}`:'#'); 
-                  html+=`<li>${i+1}. <a href="${link}" target="_blank">${escapeHtml(name)} — ${escapeHtml(artists)}</a></li>`; 
-                } 
-                html+='</ol><p style="font-size:10px;color:var(--text-secondary)">Data via secure Spotify proxy</p>'; 
-                chartsDiv.innerHTML=`<h3>🎧 ${title}</h3>`+html; 
-                // update source indicator
-                setChartsSource(countryCode, sourceType||'static', pid);
-                lastSpotifyFetchTime=new Date(); 
-                updateFetchInfo(countryCode); 
-              }catch(err){ 
-                console.error(`Spotify fetch failed for ${countryCode}:`, err); 
-                chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><p style="color:var(--text-secondary)">⚠️ Unable to load playlist: ${escapeHtml(err.message)}</p><a class="btn btn-success btn-sm" href="${SPOTIFY_BASE_URL}${pid}" target="_blank">View on Spotify</a>`; 
-                setChartsSource(countryCode, sourceType||'static', pid);
-                updateFetchInfo(countryCode); 
-              } 
-            }
-
-            function setChartsSource(countryCode, sourceType, pid){
-              try{
-                const el = document.getElementById('charts-current-source');
-                const src = sourceType || 'static';
-                const pidText = pid ? ` — ${pid}` : '';
-                if(el) el.textContent = `Source: ${countryCode} (${src})${pidText}`;
-              }catch(e){ console.warn('Failed to set charts source', e); }
-            }
-
-            function displayChartLink(code,note){ 
-              const chartsDiv=document.getElementById('charts-display'); 
-              const pid=SPOTIFY_CHART_MAPPING[code]||SPOTIFY_CHART_MAPPING['GLOBAL']; 
-              const url=SPOTIFY_BASE_URL+pid;
-              const flagEmoji = COUNTRY_FLAG_MAP[code] || '🌍';
-              const title = code === 'GLOBAL' ? '🌍 Global Top 50' : `${flagEmoji} ${code} Top 50`;
-              chartsDiv.innerHTML=`<h3>🎧 ${title}</h3><p>${note||''}</p><a class="btn btn-success btn-sm" href="${url}" target="_blank">View Top 50 on Spotify</a>`; 
-            }
-
-            function updateFetchInfo(countryCode){ 
-              const metaDiv=document.getElementById('charts-fetch-info'); 
-              if(!lastSpotifyFetchTime){ metaDiv.textContent='Fetching...'; return; } 
-              const now=new Date(); 
-              const diffMs=now-lastSpotifyFetchTime; 
-              const diffSec=Math.round(diffMs/1000); 
-              let diffStr=''; 
-              if(diffSec<60) diffStr=diffSec+'s ago'; 
-              else if(diffSec<3600){ const m=Math.floor(diffSec/60); diffStr=m+'m '+Math.round(diffSec%60)+'s ago'; } 
-              else { const h=Math.floor(diffSec/3600); const m=Math.floor((diffSec%3600)/60); diffStr=h+'h '+m+'m ago'; } 
-              const interval = STATE.animationId ? SHORT_INTERVAL_MIN : LONG_INTERVAL_MIN; 
-              metaDiv.textContent=`Last fetch: ${diffStr} | Next fetch in ~${interval}m | Country: ${countryCode}`; 
-            }
-
-            function escapeHtml(s){ return (s||'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]||c)); }
-
-            async function fetchWeather(lat,lng){ 
-              const el=document.getElementById('weather-content'); 
-              el.innerText=`Loading weather for ${lat.toFixed(2)}, ${lng.toFixed(2)}...`; 
-              try{ 
-                const res=await fetch(`weather_proxy.php?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`); 
-                if(!res.ok) throw new Error('weather proxy '+res.status); 
-                const data=await res.json(); 
-                if(data&&data.main){ 
-                  el.innerHTML=`<strong>${data.name||'Location'}</strong><div>${data.main.temp.toFixed(1)} °C — ${data.weather[0].description}</div><img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png">`; 
-                } else el.innerText='No weather data'; 
-              }catch(e){ console.error(e); el.innerText='Weather error'; } 
-            }
-
-            function calculateRoute(){ 
-              const origin=document.getElementById('Source').value; 
-              const destination=document.getElementById('Destination').value; 
-              if(!origin||!destination){ alert('Enter origin and destination'); return; } 
-              const waypts=[]; 
-              document.querySelectorAll('#waypoints-container input').forEach(i=>{ if(i.value.trim()) waypts.push({location:i.value,stopover:true}); }); 
-              const req={ origin, destination, waypoints:waypts, travelMode:document.getElementById('travelMode').value }; 
-              STATE.directionsService.route(req,(res,status)=>{ 
-                if(status==='OK'){ 
-                  STATE.currentRoute=res; 
-                  STATE.directionsRenderer.setDirections(res); 
-                  STATE.totalDurationSeconds=res.routes[0].legs.reduce((s,l)=>s+l.duration.value,0); 
-                  STATE.totalDistanceMeters=res.routes[0].legs.reduce((s,l)=>s+l.distance.value,0); 
-                  document.getElementById('initialDuration').textContent=`Total Time: ${formatTime(STATE.totalDurationSeconds)}`; 
-                  document.getElementById('initialDistance').textContent=`Total Distance: ${formatDistance(STATE.totalDistanceMeters)}`; 
-                  const path=res.routes[0].overview_path; 
-                  if(path&&path.length) startAnimate(path);
-                }else{ alert('Route failed: '+status); } 
-              }); 
-            }
-
-            function startAnimate(path){ 
-              if(STATE.animationId) cancelAnimationFrame(STATE.animationId);
-              const speedFactor = parseFloat(document.getElementById('speedControl').value||1);
-              STATE.animationDuration = Math.max(1000,(STATE.totalDurationSeconds||60)*1000/speedFactor); 
-              STATE.animationStartTime = null;
-              
-              function step(ts){ 
-                if(!STATE.animationStartTime) STATE.animationStartTime = ts;
-                const t=ts-STATE.animationStartTime; 
-                const frac=Math.min(1,t/STATE.animationDuration); 
-                const pos=interpolatePath(path,frac); 
-                if(!STATE.marker) STATE.marker=new google.maps.Marker({map:STATE.map,position:pos}); 
-                else STATE.marker.setPosition(pos); 
-                STATE.map.panTo(pos); 
-                onPointerMove({lat:pos.lat(),lng:pos.lng()});
-                
-                // Update metrics dynamically
-                const elapsedSec = (t/1000);
-                const remainingSec = STATE.totalDurationSeconds - elapsedSec;
-                const elapsedDist = STATE.totalDistanceMeters * frac;
-                const remainingDist = STATE.totalDistanceMeters - elapsedDist;
-                
-                document.getElementById('initialDuration').textContent=`Total Time: ${formatTime(STATE.totalDurationSeconds)}`;
-                document.getElementById('initialDistance').textContent=`Total Distance: ${formatDistance(STATE.totalDistanceMeters)}`;
-                document.getElementById('remainingTime').textContent=`Remaining Time: ${formatTime(Math.max(0, remainingSec))}`;
-                document.getElementById('remainingDistance').textContent=`Remaining Distance: ${formatDistance(Math.max(0, remainingDist))}`;
-                
-                if(frac<1) STATE.animationId=requestAnimationFrame(step); 
-                else {
-                  STATE.animationId=null; 
-                  STATE.animationStartTime = null;
-                  // Final update
-                  document.getElementById('remainingTime').textContent=`Remaining Time: 0s`;
-                  document.getElementById('remainingDistance').textContent=`Remaining Distance: 0 m`;
-                }
-              } 
-              STATE.animationId=requestAnimationFrame(step); 
-            }
-
-            function interpolatePath(path,frac){ 
-              if(frac<=0) return path[0]; 
-              if(frac>=1) return path[path.length-1]; 
-              let total=0; 
-              const lens=[]; 
-              for(let i=0;i<path.length-1;i++){ 
-                const d=google.maps.geometry.spherical.computeDistanceBetween(path[i],path[i+1]); 
-                lens.push(d); 
-                total+=d; 
-              } 
-              const target=total*frac; 
-              let acc=0; 
-              for(let i=0;i<lens.length;i++){ 
-                if(acc+lens[i]>=target){ 
-                  const remain=target-acc; 
-                  const f=lens[i]===0?0:remain/lens[i]; 
-                  return google.maps.geometry.spherical.interpolate(path[i],path[i+1],f); 
-                } 
-                acc+=lens[i]; 
-              } 
-              return path[path.length-1]; 
-            }
-
-            function pauseAnimation(){ 
-              if(STATE.animationId){ 
-                cancelAnimationFrame(STATE.animationId); 
-                STATE.animationId=null; 
-                document.getElementById('pauseButton').style.display='none'; 
-                document.getElementById('resumeButton').style.display='inline-block'; 
-              } 
-            }
-            
-            function resumeAnimation(){ 
-              if(STATE.animationId) return; 
-              document.getElementById('pauseButton').style.display='inline-block'; 
-              document.getElementById('resumeButton').style.display='none'; 
-              if(STATE.currentRoute){ 
-                const path=STATE.currentRoute.routes[0].overview_path; 
-                startAnimate(path); 
-              } 
-            }
-            
-            function toggleReturn(){ 
-              const btn=document.getElementById('returnButton'); 
-              btn.textContent = btn.textContent==='Returning'?'Head Back':'Returning'; 
-            }
-
-            function formatTime(s){ 
-              s=Math.max(0,Math.round(s)); 
-              if(s<60) return s+'s'; 
-              const h=Math.floor(s/3600), m=Math.floor((s%3600)/60); 
-              if(h>0) return `${h}h ${m}m`; 
-              return `${m}m ${s%60}s`; 
-            }
-            
-            function formatDistance(m){ 
-              if(m>=1000) return (m/1000).toFixed(2)+' km'; 
-              return Math.round(m)+' m'; 
-            }
-
-            window.addWaypointInput = addWaypointInput; 
-            window.calculateRoute = calculateRoute; 
-            window.useDeviceLocationFor = id=>{ document.getElementById(id)&&document.getElementById(id).focus(); useDeviceLocationFor(id); };
-
-          })();
+      resize();
+      syncState();
+      requestAnimationFrame(draw);
+    })();
   </script>
 </body>
 </html>
